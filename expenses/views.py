@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from .models import Category, Expense, Income, Budget
 from .forms import CategoryForm, ExpenseForm, IncomeForm, BudgetForm
+from django.db.models import Sum
 # Create your views here.
 
 
@@ -207,4 +208,21 @@ def budget_delete(request, pk):
 
     return render(request, 'expenses/budget_confirm_delete.html', {
         'budget': budget
+    })
+@login_required
+def dashboard(request):
+    total_income = Income.objects.filter(
+        user=request.user
+    ).aggregate(total=Sum('amount'))['total'] or 0
+
+    total_expenses = Expense.objects.filter(
+        user=request.user
+    ).aggregate(total=Sum('amount'))['total'] or 0
+
+    remaining_balance = total_income - total_expenses
+
+    return render(request, 'expenses/dashboard.html', {
+        'total_income': total_income,
+        'total_expenses': total_expenses,
+        'remaining_balance': remaining_balance,
     })
